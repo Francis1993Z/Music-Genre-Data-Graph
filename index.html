@@ -3,19 +3,19 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Hybridation & Mutation - Dashboard Analytique</title>
-    <!-- Plotly.js -->
+    <title>Hybridation & Mutation - SPA Dashboard</title>
     <script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
     <style>
         /* =========================================
-           ESTHETIQUE HACKER / CYBERPUNK
+           ESTHÉTIQUE HACKER / CYBERPUNK (CORE)
            ========================================= */
         :root {
             --bg-deep-black: #020202;
-            --bg-panel: #080808;
-            --border-grey: #444444;
+            --bg-panel: #0a0a0d;
+            --border-grey: #333333;
             --font-hacker: 'Courier New', Courier, monospace;
             --neon-cyan: #00ffff;
+            --neon-pink: #ff007f;
             --text-main: #cccccc;
             --text-bright: #ffffff;
         }
@@ -37,33 +37,58 @@
             background-size: 30px 30px;
         }
 
+        /* --- HEADER & ACTIONS --- */
+        .top-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 95vw;
+            max-width: 1400px;
+            margin: 20px 0;
+            padding: 0 10px;
+        }
+
         h1 {
             color: var(--text-bright);
-            margin: 30px 20px 15px;
+            margin: 0;
             font-size: 1.8em;
-            text-align: center;
             text-transform: uppercase;
             letter-spacing: 2px;
             text-shadow: 0 0 10px rgba(0, 255, 255, 0.4);
         }
 
-        .highlight {
+        .highlight { color: var(--neon-cyan); font-weight: bold; }
+        .highlight-pink { color: var(--neon-pink); font-weight: bold; }
+
+        .nav-actions { display: flex; gap: 15px; }
+        
+        button { font-family: var(--font-hacker); cursor: pointer; transition: all 0.3s; }
+
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--neon-cyan);
             color: var(--neon-cyan);
-            font-weight: bold;
+            padding: 8px 15px;
+            border-radius: 4px;
+            text-transform: uppercase;
         }
+        .btn-outline:hover { background: var(--neon-cyan); color: #000; box-shadow: 0 0 10px var(--neon-cyan); }
+        .btn-outline.pink { border-color: var(--neon-pink); color: var(--neon-pink); }
+        .btn-outline.pink:hover { background: var(--neon-pink); color: #fff; box-shadow: 0 0 10px var(--neon-pink); }
 
         /* --- DASHBOARD CONTROLS --- */
         .dashboard-container {
             width: 95vw;
-            max-width: 1300px;
+            max-width: 1400px;
             background: var(--bg-panel);
             padding: 20px;
             border: 1px solid var(--border-grey);
-            box-shadow: 0 0 15px rgba(0, 0, 0, 0.8), inset 0 0 5px rgba(255, 255, 255, 0.05);
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.8);
             margin-bottom: 20px;
             display: flex;
             flex-direction: column;
             gap: 20px;
+            border-radius: 8px;
         }
 
         .axes-grid {
@@ -72,63 +97,36 @@
             gap: 20px;
         }
 
-        .input-group {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
-
+        .input-group { display: flex; flex-direction: column; gap: 8px; }
         .input-group label {
             color: var(--text-bright);
             font-size: 0.85em;
             text-transform: uppercase;
-            letter-spacing: 1px;
             border-left: 3px solid var(--neon-cyan);
             padding-left: 8px;
         }
-
         select {
             background: var(--bg-deep-black);
             color: var(--text-main);
             border: 1px solid var(--border-grey);
             padding: 10px;
             font-family: var(--font-hacker);
-            font-size: 0.9em;
             outline: none;
             cursor: pointer;
-            transition: all 0.3s ease;
         }
+        select:focus { border-color: var(--neon-cyan); color: var(--text-bright); }
 
-        select:focus, select:hover {
-            border-color: var(--neon-cyan);
-            color: var(--text-bright);
-        }
-
-        /* --- TIMELINE SLIDER --- */
+        /* --- TIMELINE --- */
         .timeline-box {
             display: flex;
             align-items: center;
             gap: 15px;
-            padding-top: 20px;
-            border-top: 1px dashed var(--border-grey);
+            padding-top: 15px;
+            border-top: 1px solid var(--border-grey);
         }
-
-        .timeline-box label {
-            min-width: 250px;
-            color: var(--text-bright);
-        }
-
-        .timeline-box span#year-label {
-            color: var(--neon-cyan);
-            font-weight: bold;
-            font-size: 1.2em;
-        }
-
-        input[type="range"] {
-            flex-grow: 1;
-            accent-color: var(--neon-cyan);
-            cursor: ew-resize;
-        }
+        .timeline-box label { min-width: 250px; color: var(--text-bright); }
+        span#year-label { color: var(--neon-cyan); font-weight: bold; font-size: 1.2em; }
+        input[type="range"] { flex-grow: 1; accent-color: var(--neon-cyan); cursor: pointer; }
 
         /* --- PLOTLY CONTAINER --- */
         #plot-container {
@@ -136,36 +134,114 @@
             height: 65vh;
             max-width: 1400px;
             background-color: var(--bg-panel);
-            border: 2px solid var(--border-grey);
-            box-shadow: 0 0 20px rgba(0, 0, 0, 0.9);
+            border: 1px solid var(--border-grey);
             margin-bottom: 40px;
+            border-radius: 8px;
+            overflow: hidden;
         }
+
+        /* --- EDITOR SIDE PANEL --- */
+        .side-panel {
+            position: fixed;
+            top: 0;
+            right: -450px;
+            width: 400px;
+            max-width: 100vw;
+            height: 100vh;
+            background: rgba(10, 10, 13, 0.98);
+            backdrop-filter: blur(5px);
+            border-left: 2px solid var(--neon-cyan);
+            box-shadow: -10px 0 30px rgba(0, 255, 255, 0.1);
+            transition: right 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 1000;
+            padding: 30px 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            box-sizing: border-box;
+        }
+        .side-panel.open { right: 0; }
+        
+        .side-panel h2 {
+            color: var(--neon-cyan);
+            margin: 0;
+            font-size: 1.5em;
+            text-transform: uppercase;
+            border-bottom: 1px solid var(--border-grey);
+            padding-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+        }
+        .close-btn { background: none; border: none; color: var(--text-main); font-size: 1.5em; /* right align */ }
+        .close-btn:hover { color: var(--neon-pink); }
+
+        .editor-section {
+            border: 1px dashed var(--border-grey);
+            padding: 15px;
+            position: relative;
+        }
+        .editor-section legend {
+            background: #0a0a0d;
+            padding: 0 10px;
+            color: var(--text-bright);
+            font-weight: bold;
+        }
+
+        .slider-row {
+            display: flex;
+            flex-direction: column;
+            margin-bottom: 15px;
+            gap: 5px;
+        }
+        .slider-row:last-child { margin-bottom: 0; }
+        .slider-labels { display: flex; justify-content: space-between; font-size: 0.85em; }
+        .slider-val { color: var(--neon-pink); font-weight: bold;}
+
+        .purity-live {
+            background: #111;
+            padding: 15px;
+            text-align: center;
+            border: 1px solid var(--neon-cyan);
+            color: var(--text-bright);
+            font-size: 1.1em;
+            border-radius: 4px;
+        }
+        .purity-val { color: var(--neon-cyan); font-weight: bold; font-size: 1.5em; }
+
+        .save-btn {
+            background: var(--neon-cyan);
+            color: #000;
+            border: none;
+            padding: 15px;
+            font-weight: bold;
+            text-transform: uppercase;
+            font-size: 1.2em;
+            letter-spacing: 2px;
+            border-radius: 4px;
+        }
+        .save-btn:hover { background: #fff; box-shadow: 0 0 15px var(--neon-cyan); }
     </style>
 </head>
 <body>
 
-    <h1><span class="highlight">Hybridation Musicale</span> // Scanner 3D</h1>
+    <div class="top-nav">
+        <h1><span class="highlight">Hybridation Musicale</span> // Scanner 3D</h1>
+        <div class="nav-actions">
+            <!-- EXPORT/IMPORT CRUD -->
+            <button onclick="exportData()" class="btn-outline">📥 EXPORTER (JSON)</button>
+            <button onclick="document.getElementById('file-input').click()" class="btn-outline pink">📤 IMPORTER</button>
+            <input type="file" id="file-input" style="display:none;" accept=".json" onchange="importData(event)"/>
+        </div>
+    </div>
 
     <div class="dashboard-container">
         <div class="axes-grid">
-            <div class="input-group">
-                <label>Vecteur X</label>
-                <select id="sel-x"></select>
-            </div>
-            <div class="input-group">
-                <label>Vecteur Y</label>
-                <select id="sel-y"></select>
-            </div>
-            <div class="input-group">
-                <label>Vecteur Z</label>
-                <select id="sel-z"></select>
-            </div>
-            <div class="input-group">
-                <label>Colorimétrie</label>
-                <select id="sel-color"></select>
-            </div>
+            <div class="input-group"><label>Vecteur X</label><select id="sel-x"></select></div>
+            <div class="input-group"><label>Vecteur Y</label><select id="sel-y"></select></div>
+            <div class="input-group"><label>Vecteur Z</label><select id="sel-z"></select></div>
+            <div class="input-group"><label>Colorimétrie</label><select id="sel-color"></select></div>
         </div>
-
         <div class="timeline-box">
             <label>[ FILTRE TEMPOREL: <span id="year-label">2025</span> ]</label>
             <input type="range" id="year-slider" min="2010" max="2025" step="1" value="2025">
@@ -175,220 +251,318 @@
     <!-- Interface Plotly -->
     <div id="plot-container"></div>
 
+    <!-- SIDE PANEL: EDITEUR DE PISTE -->
+    <div class="side-panel" id="editor-panel">
+        <h2>
+            <span id="edit-title">Titre</span> 
+            <button class="close-btn" onclick="closeEditor()">×</button>
+        </h2>
+        <div style="color:var(--text-main); margin-top:-10px; margin-bottom:10px;">Artiste: <span id="edit-artist" class="highlight-pink"></span></div>
+
+        <!-- Section Axes Universels -->
+        <fieldset class="editor-section">
+            <legend>AXES UNIVERSELS (-100 à 100)</legend>
+            <div class="slider-row">
+                <div class="slider-labels"><label>Humeur</label><span class="slider-val" id="val-humeur">0</span></div>
+                <input type="range" id="edit-humeur" min="-100" max="100" oninput="updateVal('humeur')">
+            </div>
+            <div class="slider-row">
+                <div class="slider-labels"><label>Énergie</label><span class="slider-val" id="val-energie">0</span></div>
+                <input type="range" id="edit-energie" min="-100" max="100" oninput="updateVal('energie')">
+            </div>
+            <div class="slider-row">
+                <div class="slider-labels"><label>Instrumentation</label><span class="slider-val" id="val-instrumentation">0</span></div>
+                <input type="range" id="edit-instrumentation" min="-100" max="100" oninput="updateVal('instrumentation')">
+            </div>
+        </fieldset>
+
+        <!-- Section Scores de Genres -->
+        <fieldset class="editor-section">
+            <legend>SPECTRE DES GENRES (0 à 100)</legend>
+            <div class="slider-row">
+                <div class="slider-labels"><label>POP</label><span class="slider-val highlight" id="val-pop">0</span></div>
+                <input type="range" id="edit-pop" min="0" max="100" oninput="updateVal('pop', true)">
+            </div>
+            <div class="slider-row">
+                <div class="slider-labels"><label>EDM</label><span class="slider-val highlight" id="val-edm">0</span></div>
+                <input type="range" id="edit-edm" min="0" max="100" oninput="updateVal('edm', true)">
+            </div>
+            <div class="slider-row">
+                <div class="slider-labels"><label>HIP-HOP / TRAP</label><span class="slider-val highlight" id="val-hiphop_trap">0</span></div>
+                <input type="range" id="edit-hiphop_trap" min="0" max="100" oninput="updateVal('hiphop_trap', true)">
+            </div>
+            <div class="slider-row">
+                <div class="slider-labels"><label>R&B</label><span class="slider-val highlight" id="val-rnb">0</span></div>
+                <input type="range" id="edit-rnb" min="0" max="100" oninput="updateVal('rnb', true)">
+            </div>
+            <div class="slider-row">
+                <div class="slider-labels"><label>ROCK / METAL</label><span class="slider-val highlight" id="val-rock_metal">0</span></div>
+                <input type="range" id="edit-rock_metal" min="0" max="100" oninput="updateVal('rock_metal', true)">
+            </div>
+            <div class="slider-row">
+                <div class="slider-labels"><label>COUNTRY / FOLK</label><span class="slider-val highlight" id="val-country_folk">0</span></div>
+                <input type="range" id="edit-country_folk" min="0" max="100" oninput="updateVal('country_folk', true)">
+            </div>
+        </fieldset>
+
+        <div class="purity-live">
+            SIMULATION PURETÉ: <br>
+            <span class="purity-val" id="edit-purity">0%</span>
+        </div>
+
+        <button class="save-btn" onclick="saveEditor()">[ SAUVEGARDER ]</button>
+    </div>
+
     <script>
         /* =========================================
-           1. MODÈLE DE DONNÉES / DICTIONNAIRE
+           1. CRUD : DATA MANAGEMENT & LOCAL STORAGE
            ========================================= */
         const attributesConfig = {
-            // Universels (-100 à 100)
-            'humeur':          { title: 'Humeur (Sombre↔Joyeux)', min: -100, max: 100 },
-            'energie':         { title: 'Énergie (Calme↔Exp.)', min: -100, max: 100 },
-            'instrumentation': { title: 'Instru. (Orga.↔Élec.)', min: -100, max: 100 },
-            // Genres (0 à 100)
-            'pop':             { title: 'Score POP', min: 0, max: 100 },
-            'edm':             { title: 'Score EDM', min: 0, max: 100 },
-            'hiphop_trap':     { title: 'Score HIP-HOP/TRAP', min: 0, max: 100 },
-            'rnb':             { title: 'Score R&B', min: 0, max: 100 },
-            'rock_metal':      { title: 'Score ROCK/METAL', min: 0, max: 100 },
-            'country_folk':    { title: 'Score COUNTRY/FOLK', min: 0, max: 100 },
-            // Dérivé (0 à 100)
-            'purete_style':    { title: 'Pureté de Style', min: 0, max: 100 }
+            'humeur': { title: 'Humeur', min: -100, max: 100 },
+            'energie': { title: 'Énergie', min: -100, max: 100 },
+            'instrumentation': { title: 'Instru.', min: -100, max: 100 },
+            'pop': { title: 'Score POP', min: 0, max: 100 },
+            'edm': { title: 'Score EDM', min: 0, max: 100 },
+            'hiphop_trap': { title: 'Score HIP-HOP/TRAP', min: 0, max: 100 },
+            'rnb': { title: 'Score R&B', min: 0, max: 100 },
+            'rock_metal': { title: 'Score ROCK/METAL', min: 0, max: 100 },
+            'country_folk': { title: 'Score COUNTRY/FOLK', min: 0, max: 100 },
+            'purete_style': { title: 'Pureté de Style', min: 0, max: 100 }
         };
 
-        // Données brutes de 5 chansons ciblées
-        const rawMusicData = [
-            { titre: "Old Town Road", artiste: "Lil Nas X", annee: 2019, humeur: 50, energie: 60, instrumentation: -20, pop: 40, edm: 10, hiphop_trap: 90, rnb: 10, rock_metal: 0, country_folk: 95 },
-            { titre: "Kingslayer (Nu-Metal/EDM)", artiste: "Bring Me The Horizon", annee: 2020, humeur: -85, energie: 100, instrumentation: 60, pop: 30, edm: 85, hiphop_trap: 10, rnb: 0, rock_metal: 95, country_folk: 0 },
-            { titre: "Wake Me Up", artiste: "Avicii", annee: 2013, humeur: 40, energie: 85, instrumentation: 20, pop: 70, edm: 90, hiphop_trap: 0, rnb: 0, rock_metal: 0, country_folk: 80 },
-            { titre: "Blinding Lights", artiste: "The Weeknd", annee: 2020, humeur: 20, energie: 80, instrumentation: 70, pop: 100, edm: 60, hiphop_trap: 10, rnb: 40, rock_metal: 0, country_folk: 0 },
-            { titre: "Bad Guy", artiste: "Billie Eilish", annee: 2019, humeur: -60, energie: -20, instrumentation: 10, pop: 90, edm: 30, hiphop_trap: 50, rnb: 10, rock_metal: 0, country_folk: 0 }
+        const defaultMusicData = [
+            { id: 1, titre: "Old Town Road", artiste: "Lil Nas X", annee: 2019, humeur: 50, energie: 60, instrumentation: -20, pop: 40, edm: 10, hiphop_trap: 90, rnb: 10, rock_metal: 0, country_folk: 95 },
+            { id: 2, titre: "Kingslayer", artiste: "Bring Me The Horizon", annee: 2020, humeur: -85, energie: 100, instrumentation: 60, pop: 30, edm: 85, hiphop_trap: 10, rnb: 0, rock_metal: 95, country_folk: 0 },
+            { id: 3, titre: "Wake Me Up", artiste: "Avicii", annee: 2013, humeur: 40, energie: 85, instrumentation: 20, pop: 70, edm: 90, hiphop_trap: 0, rnb: 0, rock_metal: 0, country_folk: 80 },
+            { id: 4, titre: "Blinding Lights", artiste: "The Weeknd", annee: 2020, humeur: 20, energie: 80, instrumentation: 70, pop: 100, edm: 60, hiphop_trap: 10, rnb: 40, rock_metal: 0, country_folk: 0 },
+            { id: 5, titre: "Bad Guy", artiste: "Billie Eilish", annee: 2019, humeur: -60, energie: -20, instrumentation: 10, pop: 90, edm: 30, hiphop_trap: 50, rnb: 10, rock_metal: 0, country_folk: 0 }
         ];
 
-        // Calcul dynamique de la Pureté de Style
-        const musicData = rawMusicData.map(song => {
+        let rawMusicData = []; 
+        let musicData = []; // Données rendues avec Pureté calculée
+
+        // Initialisation ou Loading
+        function loadData() {
+            const saved = localStorage.getItem('musicData3D_SPA');
+            if (saved) {
+                try {
+                    rawMusicData = JSON.parse(saved);
+                } catch(e) { rawMusicData = [...defaultMusicData]; }
+            } else {
+                rawMusicData = JSON.parse(JSON.stringify(defaultMusicData));
+            }
+            refreshDerivedData();
+        }
+
+        function calculatePurity(song) {
             const genres = [song.pop, song.edm, song.hiphop_trap, song.rnb, song.rock_metal, song.country_folk];
             const maxScore = Math.max(...genres);
             const sumScores = genres.reduce((a, b) => a + b, 0);
-            
-            // Logique mathématique: S'il y a un genre unique fort, ratio approche 1 (100%). S'il y a beaucoup de genres forts, ratio descend.
-            // Le minimum théorique avec 6 variables est de 1/6 (soit ~16.66%)
             const baseRatio = sumScores === 0 ? 0 : (maxScore / sumScores) * 100;
-            const minRatio = (100 / genres.length); 
-            
-            let purityNormalized = ((baseRatio - minRatio) / (100 - minRatio)) * 100;
-            purityNormalized = Math.max(0, Math.min(100, Math.round(purityNormalized))); // Clamp entre 0 et 100
-
-            return { ...song, purete_style: purityNormalized };
-        });
-
-        /* =========================================
-           2. ÉTAT INITIAL ET LOGIQUE PLOTLY
-           ========================================= */
-        let currentX = 'pop';
-        let currentY = 'rock_metal';
-        let currentZ = 'hiphop_trap';
-        let currentColor = 'purete_style';
-        let currentYear = 2025;
-
-        // Configuration dynamique de l'échelle de couleur (Colorscale)
-        function getColorConfig(propName) {
-            const conf = attributesConfig[propName];
-            
-            if (conf.min === -100) {
-                // Variables universelles animées sur du -100 / +100
-                return {
-                    cmin: -100, cmax: 100,
-                    colorscale: [
-                        [0.0, '#ff0000'],    // Rouge (-100)
-                        [0.375, '#ffff00'],  // Jaune (-25)
-                        [0.5, '#00ff00'],    // Vert (0)
-                        [0.75, '#00ffff'],   // Turquoise (+50)
-                        [1.0, '#0000ff']     // Bleu (+100)
-                    ],
-                    colorbar: { tickvals: [-100, -25, 0, 50, 100], ticktext: ['-100 (Rouge)', '-25', '0', '+50', '+100 (Bleu)'], titlefont: { color: "#00ffff" }, tickfont: { color: "#ccc" } }
-                };
-            } else {
-                // Genres & Pureté animés sur du 0 / +100
-                return {
-                    cmin: 0, cmax: 100,
-                    colorscale: [
-                        [0.0, '#000000'], // Noir (0)
-                        [1.0, '#00ffff']  // Turquoise Neon (100)
-                    ],
-                    colorbar: { tickvals: [0, 25, 50, 75, 100], ticktext: ['0 (Noir)', '25', '50', '75', '100 (Turquoise)'], titlefont: { color: "#00ffff" }, tickfont: { color: "#ccc" } }
-                };
-            }
+            const minRatio = (100 / genres.length);
+            let p = ((baseRatio - minRatio) / (100 - minRatio)) * 100;
+            return Math.max(0, Math.min(100, Math.round(p)));
         }
 
-        function getTraceData(yearFilter) {
-            const dataToShow = musicData.filter(d => d.annee <= yearFilter);
-            const colorMapping = getColorConfig(currentColor);
-            
+        function refreshDerivedData() {
+            musicData = rawMusicData.map(song => ({ ...song, purete_style: calculatePurity(song) }));
+        }
+
+        function persistData() {
+            localStorage.setItem('musicData3D_SPA', JSON.stringify(rawMusicData));
+            refreshDerivedData();
+        }
+
+        // Export JSON
+        function exportData() {
+            const dataStr = JSON.stringify(rawMusicData, null, 2);
+            const blob = new Blob([dataStr], {type: "application/json"});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = "music_3d_database.json";
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // Import JSON
+        function importData(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                try {
+                    const parsed = JSON.parse(evt.target.result);
+                    if (Array.isArray(parsed)) {
+                        let maxId = Math.max(0, ...parsed.map(d => d.id || 0));
+                        rawMusicData = parsed.map(d => {
+                            if(!d.id) { maxId++; d.id = maxId; }
+                            return d;
+                        });
+                        persistData();
+                        updateDashboard(true); // Redessine intégralement Plotly
+                        alert("Base de données importée avec succès !");
+                    }
+                } catch(err) { alert("Format JSON invalide."); }
+            };
+            reader.readAsText(file);
+            e.target.value = ''; // Reset input
+        }
+
+        /* =========================================
+           2. PLOTLY GRAPHIC ENGINE
+           ========================================= */
+        let currentX = 'pop'; let currentY = 'rock_metal'; let currentZ = 'humeur'; let currentColor = 'purete_style'; let currentYear = 2025;
+
+        function getColorConfig(propName) {
+            const min = attributesConfig[propName].min;
+            return min === -100 ? {
+                cmin: -100, cmax: 100,
+                scale: [[0.0, '#ff0000'], [0.375, '#ffff00'], [0.5, '#00ff00'], [0.75, '#00ffff'], [1.0, '#0000ff']],
+                ticks: [-100,-25,0,50,100], texts: ['-100','-25','0','+50','+100']
+            } : {
+                cmin: 0, cmax: 100,
+                scale: [[0.0, '#000000'], [1.0, '#00ffff']],
+                ticks: [0,25,50,75,100], texts: ['0 (Noir)','25','50','75','100 (Cyan)']
+            };
+        }
+
+        function getTraceData() {
+            const dataToShow = musicData.filter(d => d.annee <= currentYear);
+            const cMap = getColorConfig(currentColor);
             return {
                 x: dataToShow.map(d => d[currentX]),
                 y: dataToShow.map(d => d[currentY]),
                 z: dataToShow.map(d => d[currentZ]),
-                mode: 'markers',
-                type: 'scatter3d',
-                text: dataToShow.map(d => `
-                    <b>${d.titre}</b><br>
-                    🎤 ${d.artiste} <span style="color: var(--neon-cyan)">[${d.annee}]</span><br>
-                    💎 Pureté de style: <b>${d.purete_style}%</b><br><br>
-                    <span style="color:#00ffff">${attributesConfig[currentX].title}</span> : ${d[currentX]}<br>
-                    <span style="color:#00ffff">${attributesConfig[currentY].title}</span> : ${d[currentY]}<br>
-                    <span style="color:#00ffff">${attributesConfig[currentZ].title}</span> : ${d[currentZ]}
-                `),
+                customdata: dataToShow.map(d => d.id), // IMPORTANT: Pour retrouver l'ID au clic !
+                mode: 'markers', type: 'scatter3d',
+                text: dataToShow.map(d => `<b>${d.titre}</b><br>🎤 ${d.artiste} <span style="color:#00ffff">[${d.annee}]</span><br>💎 Pureté: ${d.purete_style}%`),
                 hoverinfo: 'text',
                 marker: {
-                    size: 16,
-                    color: dataToShow.map(d => d[currentColor]),
-                    cmin: colorMapping.cmin,
-                    cmax: colorMapping.cmax,
-                    colorscale: colorMapping.colorscale,
-                    showscale: true,
-                    opacity: 0.95,
-                    line: { color: '#666666', width: 1.5 }, // Outline grise pour que les points "Noirs" soient bien visibles
-                    colorbar: { ...colorMapping.colorbar, thickness: 15, len: 0.8, bgcolor: "rgba(0,0,0,0)" }
+                    size: 16, color: dataToShow.map(d => d[currentColor]),
+                    cmin: cMap.cmin, cmax: cMap.cmax, colorscale: cMap.scale, showscale: true, opacity: 0.95,
+                    line: { color: '#888', width: 2 },
+                    colorbar: { tickvals: cMap.ticks, ticktext: cMap.texts, titlefont: {color: "#00ffff"}, tickfont: {color: "#ccc"}, bgcolor:"rgba(0,0,0,0)" }
                 }
             };
         }
 
         function getLayout() {
-            // Sauvegarde de l'angle de caméra actuel s'il existe
             const container = document.getElementById('plot-container');
-            const currentCamera = container.layout && container.layout.scene ? container.layout.scene.camera : { eye: { x: 1.6, y: -1.6, z: 1.2 } };
+            const camera = container.layout?.scene?.camera || { eye: { x:-1.5, y:-1.5, z:1.2 } };
+            const buildAxis = (prop) => ({
+                title: attributesConfig[prop].title, range: [attributesConfig[prop].min - 5, attributesConfig[prop].max + 5],
+                backgroundcolor: "#050505", gridcolor: "#222", zerolinecolor: "#444", zerolinewidth: 2, showbackground: true,
+                tickfont: { color: "#888" }, titlefont: { color: "#0xxffff", size: 12 }
+            });
+            return { margin: {l:0,r:0,b:0,t:0}, paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)', hoverlabel: {bgcolor:'#0a0a0d', bordercolor:'#00ffff', font:{color:'#fff'}},
+                     scene: { xaxis: buildAxis(currentX), yaxis: buildAxis(currentY), zaxis: buildAxis(currentZ), camera } };
+        }
 
-            const buildAxis = (propKey) => {
-                const conf = attributesConfig[propKey];
-                return {
-                    title: conf.title,
-                    range: [conf.min - 5, conf.max + 5], // Léger padding pour éviter que les extrêmes soient coupés
-                    backgroundcolor: "#050505", // Fond très sombre
-                    gridcolor: "#222222",
-                    zerolinecolor: "#444444",
-                    zerolinewidth: 2,
-                    showbackground: true,
-                    tickfont: { color: "#888888", family: "Courier New" },
-                    titlefont: { color: "#00ffff", size: 13, family: "Courier New" }
-                };
-            };
-
-            return {
-                margin: { l: 0, r: 0, b: 0, t: 0 },
-                paper_bgcolor: 'rgba(0,0,0,0)',
-                plot_bgcolor: 'rgba(0,0,0,0)',
-                hoverlabel: { bgcolor: '#0a0a0a', bordercolor: '#00ffff', font: { color: '#ffffff', family: 'Courier New' } },
-                scene: {
-                    xaxis: buildAxis(currentX),
-                    yaxis: buildAxis(currentY),
-                    zaxis: buildAxis(currentZ),
-                    camera: currentCamera
-                }
-            };
+        function updateDashboard(updateLayout = false) {
+            const trace = getTraceData(); const layout = getLayout();
+            if (updateLayout) {
+                Plotly.animate('plot-container', { data: [trace], traces: [0], layout }, { transition: {duration: 600, easing: 'cubic-in-out'}, frame: {duration: 600, redraw: true} })
+                      .catch(() => Plotly.react('plot-container', [trace], layout));
+            } else { Plotly.react('plot-container', [trace], layout); }
         }
 
         /* =========================================
-           3. GESTION DES ANIMATIONS / REACT WEBGL
+           3. SIDE PANEL INTERACTIF (EDITEUR)
            ========================================= */
-        function updateDashboard(updateLayout = false) {
-            const trace = getTraceData(currentYear);
-            const layout = getLayout();
-            
-            if (updateLayout) {
-                // L'utilisateur a changé un axe : Plotly.react + Plotly.animate assurent un repositionnement fluide des vecteurs
-                Plotly.animate('plot-container', {
-                    data: [{ x: trace.x, y: trace.y, z: trace.z, text: trace.text, marker: trace.marker }],
-                    traces: [0],
-                    layout: layout
-                }, {
-                    transition: { duration: 700, easing: 'cubic-in-out' },
-                    frame: { duration: 700, redraw: true }
-                }).catch(() => {
-                    // Fallback natif
-                    Plotly.react('plot-container', [trace], layout);
+        let activeEditId = null;
+
+        function closeEditor() { document.getElementById('editor-panel').classList.remove('open'); activeEditId = null; }
+
+        function openEditor(pointIndex, customDataId) {
+            const song = rawMusicData.find(d => d.id === customDataId);
+            if (!song) return;
+            activeEditId = song.id;
+            document.getElementById('edit-title').innerText = song.titre;
+            document.getElementById('edit-artist').innerText = song.artiste;
+
+            ['humeur','energie','instrumentation','pop','edm','hiphop_trap','rnb','rock_metal','country_folk'].forEach(prop => {
+                document.getElementById('edit-' + prop).value = song[prop];
+                document.getElementById('val-' + prop).innerText = song[prop];
+            });
+            simulatePurity(); 
+            document.getElementById('editor-panel').classList.add('open');
+        }
+
+        // Live calculation upon slider drag
+        function updateVal(prop, isGenre = false) {
+            const val = document.getElementById('edit-' + prop).value;
+            document.getElementById('val-' + prop).innerText = val;
+            if (isGenre) simulatePurity();
+        }
+
+        function simulatePurity() {
+            const tempSong = {
+                pop: parseInt(document.getElementById('edit-pop').value),
+                edm: parseInt(document.getElementById('edit-edm').value),
+                hiphop_trap: parseInt(document.getElementById('edit-hiphop_trap').value),
+                rnb: parseInt(document.getElementById('edit-rnb').value),
+                rock_metal: parseInt(document.getElementById('edit-rock_metal').value),
+                country_folk: parseInt(document.getElementById('edit-country_folk').value)
+            };
+            document.getElementById('edit-purity').innerText = calculatePurity(tempSong) + '%';
+        }
+
+        function saveEditor() {
+            if (!activeEditId) return;
+            const idx = rawMusicData.findIndex(d => d.id === activeEditId);
+            if (idx > -1) {
+                ['humeur','energie','instrumentation','pop','edm','hiphop_trap','rnb','rock_metal','country_folk'].forEach(prop => {
+                    rawMusicData[idx][prop] = parseInt(document.getElementById('edit-' + prop).value);
                 });
-            } else {
-                // Changement de slider d'année : Mise à jour rapide et légère
-                Plotly.react('plot-container', [trace], layout);
+                persistData();
+                updateDashboard(true);
+                closeEditor();
             }
         }
 
         /* =========================================
-           4. INITIALISATION DOM
+           4. INITIALISATION
            ========================================= */
         document.addEventListener('DOMContentLoaded', () => {
-            // Remplissage dynamique des Selects pour que TOUTES les variables soient disponibles de partout
-            const selectIds = { 'sel-x': currentX, 'sel-y': currentY, 'sel-z': currentZ, 'sel-color': currentColor };
+            loadData();
             
-            Object.keys(selectIds).forEach(id => {
+            // Populating UI selects
+            ['sel-x', 'sel-y', 'sel-z', 'sel-color'].forEach(id => {
                 const el = document.getElementById(id);
                 Object.keys(attributesConfig).forEach(key => {
                     const opt = document.createElement('option');
-                    opt.value = key;
-                    opt.text = attributesConfig[key].title;
-                    if (key === selectIds[id]) opt.selected = true;
+                    opt.value = key; opt.text = attributesConfig[key].title;
+                    if (key === currentX && id === 'sel-x') opt.selected = true;
+                    if (key === currentY && id === 'sel-y') opt.selected = true;
+                    if (key === currentZ && id === 'sel-z') opt.selected = true;
+                    if (key === currentColor && id === 'sel-color') opt.selected = true;
                     el.appendChild(opt);
                 });
-
-                // Écouteur d'évènement sur changement de dimension
                 el.addEventListener('change', (e) => {
-                    if(id === 'sel-x') currentX = e.target.value;
-                    if(id === 'sel-y') currentY = e.target.value;
-                    if(id === 'sel-z') currentZ = e.target.value;
-                    if(id === 'sel-color') currentColor = e.target.value;
+                    if(id==='sel-x') currentX=e.target.value; if(id==='sel-y') currentY=e.target.value;
+                    if(id==='sel-z') currentZ=e.target.value; if(id==='sel-color') currentColor=e.target.value;
                     updateDashboard(true);
                 });
             });
 
-            // Écouteur du Slider Temporel
             document.getElementById('year-slider').addEventListener('input', (e) => {
                 currentYear = parseInt(e.target.value);
                 document.getElementById('year-label').innerText = currentYear;
                 updateDashboard(false);
             });
 
-            // Démarrage de Plotly
-            Plotly.newPlot('plot-container', [getTraceData(currentYear)], getLayout(), {responsive: true});
+            // Initial Plot
+            const plotDiv = document.getElementById('plot-container');
+            Plotly.newPlot(plotDiv, [getTraceData()], getLayout(), {responsive: true});
+
+            // Binding Plotly Click Event (Ouvrir l'éditeur de piste)
+            plotDiv.on('plotly_click', function(data) {
+                if(data.points.length > 0) {
+                    const clickedId = data.points[0].customdata;
+                    openEditor(data.points[0].pointIndex, clickedId);
+                }
+            });
         });
     </script>
 </body>
