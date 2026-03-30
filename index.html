@@ -80,6 +80,18 @@
             border-radius: 4px;
         }
         select:focus { border-color: var(--neon-cyan); color: var(--text-bright); }
+        .select-row { display: flex; gap: 6px; align-items: stretch; }
+        .select-row select { flex: 1; min-width: 0; }
+        .scale-toggle {
+            background: transparent; border: 1px solid var(--border-grey);
+            color: #888; padding: 0 10px; font-family: var(--font-hacker);
+            font-size: 0.75em; text-transform: uppercase; cursor: pointer;
+            border-radius: 4px; white-space: nowrap; transition: all 0.2s;
+        }
+        .scale-toggle.active {
+            border-color: var(--neon-pink); color: var(--neon-pink);
+            text-shadow: 0 0 6px rgba(255,0,127,0.4);
+        }
 
         .timeline-box {
             display: flex; align-items: center; gap: 15px;
@@ -163,10 +175,10 @@
 
     <div class="dashboard-container">
         <div class="axes-grid">
-            <div class="input-group"><label>Vecteur X</label><select id="sel-x"></select></div>
-            <div class="input-group"><label>Vecteur Y</label><select id="sel-y"></select></div>
-            <div class="input-group"><label>Vecteur Z</label><select id="sel-z"></select></div>
-            <div class="input-group"><label>Colorimetrie</label><select id="sel-color"></select></div>
+            <div class="input-group"><label>Vecteur X</label><div class="select-row"><select id="sel-x"></select><button class="scale-toggle" id="scale-x" onclick="toggleScale('x')">LIN</button></div></div>
+            <div class="input-group"><label>Vecteur Y</label><div class="select-row"><select id="sel-y"></select><button class="scale-toggle" id="scale-y" onclick="toggleScale('y')">LIN</button></div></div>
+            <div class="input-group"><label>Vecteur Z</label><div class="select-row"><select id="sel-z"></select><button class="scale-toggle" id="scale-z" onclick="toggleScale('z')">LIN</button></div></div>
+            <div class="input-group"><label>Colorimetrie</label><div class="select-row"><select id="sel-color"></select><button class="scale-toggle" id="scale-color" onclick="toggleScale('color')">LIN</button></div></div>
         </div>
         <div class="timeline-box">
             <label>[ FILTRE TEMPOREL : <span id="year-label">2025</span> ]</label>
@@ -201,6 +213,10 @@
             <div class="slider-row">
                 <div class="slider-labels"><label>Instrumentation</label><span class="slider-val" id="val-instrumentation">0</span></div>
                 <input type="range" id="edit-instrumentation" min="-100" max="100" oninput="onSliderInput('instrumentation')">
+            </div>
+            <div class="slider-row">
+                <div class="slider-labels"><label>Tempo (BPM)</label><span class="slider-val" id="val-tempo">120</span></div>
+                <input type="range" id="edit-tempo" min="60" max="200" oninput="onSliderInput('tempo')">
             </div>
         </fieldset>
 
@@ -245,12 +261,13 @@
        CONFIG
        ================================================================= */
     const GENRE_KEYS = ['pop','edm','hiphop_trap','rnb_soul','rock_metal','country_folk'];
-    const AXIS_KEYS  = ['humeur','energie','instrumentation'];
+    const AXIS_KEYS  = ['humeur','energie','instrumentation','tempo'];
 
     const attrConfig = {
         humeur:          { title: 'Humeur',            min: -100, max: 100 },
         energie:         { title: 'Energie',           min: -100, max: 100 },
         instrumentation: { title: 'Instrumentation',   min: -100, max: 100 },
+        tempo:           { title: 'Tempo (BPM)',        min: 60,   max: 200 },
         purete_style:    { title: 'Purete de Style',   min: 0,    max: 100 },
         pop:             { title: 'Genre: POP',        min: 0,    max: 100 },
         edm:             { title: 'Genre: EDM',        min: 0,    max: 100 },
@@ -264,44 +281,44 @@
        DEFAULT JSON (EXACT - NE PAS MODIFIER)
        ================================================================= */
     const DEFAULT_DATA = [
-        {"titre":"Hot N Cold","artiste":"Katy Perry","annee":2008,"humeur":60,"energie":80,"instrumentation":60,"genres":{"pop":100,"edm":10,"hiphop_trap":0,"rnb_soul":0,"rock_metal":30,"country_folk":0}},
-        {"titre":"TiK ToK","artiste":"Ke$ha","annee":2009,"humeur":50,"energie":70,"instrumentation":80,"genres":{"pop":100,"edm":50,"hiphop_trap":10,"rnb_soul":0,"rock_metal":0,"country_folk":0}},
-        {"titre":"California Gurls","artiste":"Katy Perry","annee":2010,"humeur":80,"energie":70,"instrumentation":60,"genres":{"pop":100,"edm":20,"hiphop_trap":10,"rnb_soul":0,"rock_metal":0,"country_folk":0}},
-        {"titre":"Take It Off","artiste":"Ke$ha","annee":2010,"humeur":30,"energie":60,"instrumentation":80,"genres":{"pop":100,"edm":60,"hiphop_trap":0,"rnb_soul":0,"rock_metal":0,"country_folk":0}},
-        {"titre":"Levels","artiste":"Avicii","annee":2011,"humeur":80,"energie":90,"instrumentation":100,"genres":{"pop":40,"edm":100,"hiphop_trap":0,"rnb_soul":0,"rock_metal":0,"country_folk":0}},
-        {"titre":"Last Friday Night (T.G.I.F.)","artiste":"Katy Perry","annee":2011,"humeur":70,"energie":80,"instrumentation":50,"genres":{"pop":100,"edm":10,"hiphop_trap":0,"rnb_soul":0,"rock_metal":20,"country_folk":0}},
-        {"titre":"Little Talks","artiste":"Of Monsters And Men","annee":2011,"humeur":20,"energie":60,"instrumentation":-80,"genres":{"pop":40,"edm":0,"hiphop_trap":0,"rnb_soul":0,"rock_metal":30,"country_folk":90}},
-        {"titre":"Ho Hey","artiste":"The Lumineers","annee":2012,"humeur":40,"energie":30,"instrumentation":-90,"genres":{"pop":30,"edm":0,"hiphop_trap":0,"rnb_soul":0,"rock_metal":10,"country_folk":100}},
-        {"titre":"Love Me Again","artiste":"John Newman","annee":2013,"humeur":0,"energie":80,"instrumentation":20,"genres":{"pop":60,"edm":40,"hiphop_trap":0,"rnb_soul":70,"rock_metal":0,"country_folk":0}},
-        {"titre":"Roar","artiste":"Katy Perry","annee":2013,"humeur":50,"energie":60,"instrumentation":-10,"genres":{"pop":100,"edm":0,"hiphop_trap":0,"rnb_soul":0,"rock_metal":20,"country_folk":0}},
-        {"titre":"Counting Stars","artiste":"OneRepublic","annee":2013,"humeur":10,"energie":70,"instrumentation":-30,"genres":{"pop":80,"edm":10,"hiphop_trap":0,"rnb_soul":0,"rock_metal":40,"country_folk":30}},
-        {"titre":"Riptide","artiste":"Vance Joy","annee":2013,"humeur":30,"energie":40,"instrumentation":-80,"genres":{"pop":50,"edm":0,"hiphop_trap":0,"rnb_soul":0,"rock_metal":10,"country_folk":90}},
-        {"titre":"Lone Digger","artiste":"Caravan Palace","annee":2015,"humeur":60,"energie":80,"instrumentation":50,"genres":{"pop":40,"edm":70,"hiphop_trap":0,"rnb_soul":20,"rock_metal":0,"country_folk":0}},
-        {"titre":"7 Years","artiste":"Lukas Graham","annee":2015,"humeur":-30,"energie":10,"instrumentation":-40,"genres":{"pop":80,"edm":0,"hiphop_trap":0,"rnb_soul":30,"rock_metal":0,"country_folk":0}},
-        {"titre":"Lean On","artiste":"Major Lazer","annee":2015,"humeur":-10,"energie":50,"instrumentation":90,"genres":{"pop":70,"edm":90,"hiphop_trap":20,"rnb_soul":0,"rock_metal":0,"country_folk":0}},
-        {"titre":"Roses","artiste":"The Chainsmokers","annee":2015,"humeur":0,"energie":40,"instrumentation":80,"genres":{"pop":80,"edm":80,"hiphop_trap":20,"rnb_soul":0,"rock_metal":0,"country_folk":0}},
-        {"titre":"I Took a Pill in Ibiza (Seeb)","artiste":"Mike Posner","annee":2016,"humeur":-60,"energie":30,"instrumentation":70,"genres":{"pop":60,"edm":80,"hiphop_trap":0,"rnb_soul":0,"rock_metal":0,"country_folk":10}},
-        {"titre":"Kill Em With Kindness","artiste":"Selena Gomez","annee":2016,"humeur":10,"energie":20,"instrumentation":50,"genres":{"pop":90,"edm":40,"hiphop_trap":0,"rnb_soul":0,"rock_metal":0,"country_folk":0}},
-        {"titre":"Dangerous Woman","artiste":"Ariana Grande","annee":2016,"humeur":-20,"energie":40,"instrumentation":20,"genres":{"pop":80,"edm":0,"hiphop_trap":10,"rnb_soul":70,"rock_metal":30,"country_folk":0}},
-        {"titre":"Into You","artiste":"Ariana Grande","annee":2016,"humeur":40,"energie":70,"instrumentation":80,"genres":{"pop":100,"edm":60,"hiphop_trap":0,"rnb_soul":20,"rock_metal":0,"country_folk":0}},
-        {"titre":"This Is What You Came For","artiste":"Calvin Harris & Rihanna","annee":2016,"humeur":10,"energie":60,"instrumentation":90,"genres":{"pop":70,"edm":100,"hiphop_trap":0,"rnb_soul":10,"rock_metal":0,"country_folk":0}},
-        {"titre":"Never Be Like You","artiste":"Flume","annee":2016,"humeur":-40,"energie":30,"instrumentation":90,"genres":{"pop":40,"edm":90,"hiphop_trap":30,"rnb_soul":30,"rock_metal":0,"country_folk":0}},
-        {"titre":"Closer","artiste":"The Chainsmokers","annee":2016,"humeur":-20,"energie":40,"instrumentation":70,"genres":{"pop":90,"edm":70,"hiphop_trap":10,"rnb_soul":0,"rock_metal":0,"country_folk":0}},
-        {"titre":"Don't Let Me Down","artiste":"The Chainsmokers","annee":2016,"humeur":-30,"energie":60,"instrumentation":80,"genres":{"pop":70,"edm":80,"hiphop_trap":50,"rnb_soul":0,"rock_metal":10,"country_folk":0}},
-        {"titre":"It Ain't Me","artiste":"Kygo & Selena Gomez","annee":2017,"humeur":-20,"energie":30,"instrumentation":60,"genres":{"pop":80,"edm":70,"hiphop_trap":0,"rnb_soul":0,"rock_metal":0,"country_folk":10}},
-        {"titre":"thank u, next","artiste":"Ariana Grande","annee":2018,"humeur":20,"energie":10,"instrumentation":40,"genres":{"pop":90,"edm":0,"hiphop_trap":30,"rnb_soul":60,"rock_metal":0,"country_folk":0}},
-        {"titre":"7 rings","artiste":"Ariana Grande","annee":2019,"humeur":-10,"energie":0,"instrumentation":60,"genres":{"pop":70,"edm":10,"hiphop_trap":80,"rnb_soul":60,"rock_metal":0,"country_folk":0}},
-        {"titre":"break up with your girlfriend, i'm bored","artiste":"Ariana Grande","annee":2019,"humeur":-30,"energie":-10,"instrumentation":70,"genres":{"pop":60,"edm":10,"hiphop_trap":70,"rnb_soul":70,"rock_metal":0,"country_folk":0}},
-        {"titre":"we can't be friends (wait for your love)","artiste":"Ariana Grande","annee":2024,"humeur":0,"energie":40,"instrumentation":80,"genres":{"pop":100,"edm":50,"hiphop_trap":0,"rnb_soul":20,"rock_metal":0,"country_folk":0}},
-        {"titre":"Brat","artiste":"Charli XCX","annee":2024,"humeur":20,"energie":90,"instrumentation":100,"genres":{"pop":60,"edm":100,"hiphop_trap":10,"rnb_soul":0,"rock_metal":0,"country_folk":0}},
-        {"titre":"make you mine","artiste":"Madison Beer","annee":2024,"humeur":-20,"energie":50,"instrumentation":70,"genres":{"pop":80,"edm":60,"hiphop_trap":0,"rnb_soul":10,"rock_metal":0,"country_folk":0}},
-        {"titre":"Just Keep Watching","artiste":"Tate McRae","annee":2025,"humeur":-10,"energie":60,"instrumentation":80,"genres":{"pop":80,"edm":50,"hiphop_trap":20,"rnb_soul":10,"rock_metal":0,"country_folk":0}},
-        {"titre":"Revolving door","artiste":"Tate McRae","annee":2025,"humeur":-40,"energie":-20,"instrumentation":50,"genres":{"pop":80,"edm":10,"hiphop_trap":30,"rnb_soul":50,"rock_metal":0,"country_folk":0}},
-        {"titre":"Sports car","artiste":"Tate McRae","annee":2025,"humeur":-30,"energie":10,"instrumentation":60,"genres":{"pop":80,"edm":20,"hiphop_trap":40,"rnb_soul":30,"rock_metal":0,"country_folk":0}},
-        {"titre":"TIT FOR TAT","artiste":"Tate McRae","annee":2025,"humeur":-50,"energie":-10,"instrumentation":50,"genres":{"pop":80,"edm":10,"hiphop_trap":30,"rnb_soul":50,"rock_metal":10,"country_folk":0}}
+        {"titre":"Hot N Cold","artiste":"Katy Perry","annee":2008,"humeur":60,"energie":80,"instrumentation":60,"tempo":132,"genres":{"pop":100,"edm":10,"hiphop_trap":0,"rnb_soul":0,"rock_metal":30,"country_folk":0}},
+        {"titre":"TiK ToK","artiste":"Ke$ha","annee":2009,"humeur":50,"energie":70,"instrumentation":80,"tempo":120,"genres":{"pop":100,"edm":50,"hiphop_trap":10,"rnb_soul":0,"rock_metal":0,"country_folk":0}},
+        {"titre":"California Gurls","artiste":"Katy Perry","annee":2010,"humeur":80,"energie":70,"instrumentation":60,"tempo":125,"genres":{"pop":100,"edm":20,"hiphop_trap":10,"rnb_soul":0,"rock_metal":0,"country_folk":0}},
+        {"titre":"Take It Off","artiste":"Ke$ha","annee":2010,"humeur":30,"energie":60,"instrumentation":80,"tempo":125,"genres":{"pop":100,"edm":60,"hiphop_trap":0,"rnb_soul":0,"rock_metal":0,"country_folk":0}},
+        {"titre":"Levels","artiste":"Avicii","annee":2011,"humeur":80,"energie":90,"instrumentation":100,"tempo":126,"genres":{"pop":40,"edm":100,"hiphop_trap":0,"rnb_soul":0,"rock_metal":0,"country_folk":0}},
+        {"titre":"Last Friday Night (T.G.I.F.)","artiste":"Katy Perry","annee":2011,"humeur":70,"energie":80,"instrumentation":50,"tempo":132,"genres":{"pop":100,"edm":10,"hiphop_trap":0,"rnb_soul":0,"rock_metal":20,"country_folk":0}},
+        {"titre":"Little Talks","artiste":"Of Monsters And Men","annee":2011,"humeur":20,"energie":60,"instrumentation":-80,"tempo":102,"genres":{"pop":40,"edm":0,"hiphop_trap":0,"rnb_soul":0,"rock_metal":30,"country_folk":90}},
+        {"titre":"Ho Hey","artiste":"The Lumineers","annee":2012,"humeur":40,"energie":30,"instrumentation":-90,"tempo":80,"genres":{"pop":30,"edm":0,"hiphop_trap":0,"rnb_soul":0,"rock_metal":10,"country_folk":100}},
+        {"titre":"Love Me Again","artiste":"John Newman","annee":2013,"humeur":0,"energie":80,"instrumentation":20,"tempo":126,"genres":{"pop":60,"edm":40,"hiphop_trap":0,"rnb_soul":70,"rock_metal":0,"country_folk":0}},
+        {"titre":"Roar","artiste":"Katy Perry","annee":2013,"humeur":50,"energie":60,"instrumentation":-10,"tempo":90,"genres":{"pop":100,"edm":0,"hiphop_trap":0,"rnb_soul":0,"rock_metal":20,"country_folk":0}},
+        {"titre":"Counting Stars","artiste":"OneRepublic","annee":2013,"humeur":10,"energie":70,"instrumentation":-30,"tempo":122,"genres":{"pop":80,"edm":10,"hiphop_trap":0,"rnb_soul":0,"rock_metal":40,"country_folk":30}},
+        {"titre":"Riptide","artiste":"Vance Joy","annee":2013,"humeur":30,"energie":40,"instrumentation":-80,"tempo":102,"genres":{"pop":50,"edm":0,"hiphop_trap":0,"rnb_soul":0,"rock_metal":10,"country_folk":90}},
+        {"titre":"Lone Digger","artiste":"Caravan Palace","annee":2015,"humeur":60,"energie":80,"instrumentation":50,"tempo":120,"genres":{"pop":40,"edm":70,"hiphop_trap":0,"rnb_soul":20,"rock_metal":0,"country_folk":0}},
+        {"titre":"7 Years","artiste":"Lukas Graham","annee":2015,"humeur":-30,"energie":10,"instrumentation":-40,"tempo":120,"genres":{"pop":80,"edm":0,"hiphop_trap":0,"rnb_soul":30,"rock_metal":0,"country_folk":0}},
+        {"titre":"Lean On","artiste":"Major Lazer","annee":2015,"humeur":-10,"energie":50,"instrumentation":90,"tempo":98,"genres":{"pop":70,"edm":90,"hiphop_trap":20,"rnb_soul":0,"rock_metal":0,"country_folk":0}},
+        {"titre":"Roses","artiste":"The Chainsmokers","annee":2015,"humeur":0,"energie":40,"instrumentation":80,"tempo":100,"genres":{"pop":80,"edm":80,"hiphop_trap":20,"rnb_soul":0,"rock_metal":0,"country_folk":0}},
+        {"titre":"I Took a Pill in Ibiza (Seeb)","artiste":"Mike Posner","annee":2016,"humeur":-60,"energie":30,"instrumentation":70,"tempo":124,"genres":{"pop":60,"edm":80,"hiphop_trap":0,"rnb_soul":0,"rock_metal":0,"country_folk":10}},
+        {"titre":"Kill Em With Kindness","artiste":"Selena Gomez","annee":2016,"humeur":10,"energie":20,"instrumentation":50,"tempo":88,"genres":{"pop":90,"edm":40,"hiphop_trap":0,"rnb_soul":0,"rock_metal":0,"country_folk":0}},
+        {"titre":"Dangerous Woman","artiste":"Ariana Grande","annee":2016,"humeur":-20,"energie":40,"instrumentation":20,"tempo":133,"genres":{"pop":80,"edm":0,"hiphop_trap":10,"rnb_soul":70,"rock_metal":30,"country_folk":0}},
+        {"titre":"Into You","artiste":"Ariana Grande","annee":2016,"humeur":40,"energie":70,"instrumentation":80,"tempo":107,"genres":{"pop":100,"edm":60,"hiphop_trap":0,"rnb_soul":20,"rock_metal":0,"country_folk":0}},
+        {"titre":"This Is What You Came For","artiste":"Calvin Harris & Rihanna","annee":2016,"humeur":10,"energie":60,"instrumentation":90,"tempo":124,"genres":{"pop":70,"edm":100,"hiphop_trap":0,"rnb_soul":10,"rock_metal":0,"country_folk":0}},
+        {"titre":"Never Be Like You","artiste":"Flume","annee":2016,"humeur":-40,"energie":30,"instrumentation":90,"tempo":136,"genres":{"pop":40,"edm":90,"hiphop_trap":30,"rnb_soul":30,"rock_metal":0,"country_folk":0}},
+        {"titre":"Closer","artiste":"The Chainsmokers","annee":2016,"humeur":-20,"energie":40,"instrumentation":70,"tempo":95,"genres":{"pop":90,"edm":70,"hiphop_trap":10,"rnb_soul":0,"rock_metal":0,"country_folk":0}},
+        {"titre":"Don't Let Me Down","artiste":"The Chainsmokers","annee":2016,"humeur":-30,"energie":60,"instrumentation":80,"tempo":160,"genres":{"pop":70,"edm":80,"hiphop_trap":50,"rnb_soul":0,"rock_metal":10,"country_folk":0}},
+        {"titre":"It Ain't Me","artiste":"Kygo & Selena Gomez","annee":2017,"humeur":-20,"energie":30,"instrumentation":60,"tempo":100,"genres":{"pop":80,"edm":70,"hiphop_trap":0,"rnb_soul":0,"rock_metal":0,"country_folk":10}},
+        {"titre":"thank u, next","artiste":"Ariana Grande","annee":2018,"humeur":20,"energie":10,"instrumentation":40,"tempo":107,"genres":{"pop":90,"edm":0,"hiphop_trap":30,"rnb_soul":60,"rock_metal":0,"country_folk":0}},
+        {"titre":"7 rings","artiste":"Ariana Grande","annee":2019,"humeur":-10,"energie":0,"instrumentation":60,"tempo":140,"genres":{"pop":70,"edm":10,"hiphop_trap":80,"rnb_soul":60,"rock_metal":0,"country_folk":0}},
+        {"titre":"break up with your girlfriend, i'm bored","artiste":"Ariana Grande","annee":2019,"humeur":-30,"energie":-10,"instrumentation":70,"tempo":108,"genres":{"pop":60,"edm":10,"hiphop_trap":70,"rnb_soul":70,"rock_metal":0,"country_folk":0}},
+        {"titre":"we can't be friends (wait for your love)","artiste":"Ariana Grande","annee":2024,"humeur":0,"energie":40,"instrumentation":80,"tempo":110,"genres":{"pop":100,"edm":50,"hiphop_trap":0,"rnb_soul":20,"rock_metal":0,"country_folk":0}},
+        {"titre":"Brat","artiste":"Charli XCX","annee":2024,"humeur":20,"energie":90,"instrumentation":100,"tempo":140,"genres":{"pop":60,"edm":100,"hiphop_trap":10,"rnb_soul":0,"rock_metal":0,"country_folk":0}},
+        {"titre":"make you mine","artiste":"Madison Beer","annee":2024,"humeur":-20,"energie":50,"instrumentation":70,"tempo":108,"genres":{"pop":80,"edm":60,"hiphop_trap":0,"rnb_soul":10,"rock_metal":0,"country_folk":0}},
+        {"titre":"Just Keep Watching","artiste":"Tate McRae","annee":2025,"humeur":-10,"energie":60,"instrumentation":80,"tempo":120,"genres":{"pop":80,"edm":50,"hiphop_trap":20,"rnb_soul":10,"rock_metal":0,"country_folk":0}},
+        {"titre":"Revolving door","artiste":"Tate McRae","annee":2025,"humeur":-40,"energie":-20,"instrumentation":50,"tempo":95,"genres":{"pop":80,"edm":10,"hiphop_trap":30,"rnb_soul":50,"rock_metal":0,"country_folk":0}},
+        {"titre":"Sports car","artiste":"Tate McRae","annee":2025,"humeur":-30,"energie":10,"instrumentation":60,"tempo":110,"genres":{"pop":80,"edm":20,"hiphop_trap":40,"rnb_soul":30,"rock_metal":0,"country_folk":0}},
+        {"titre":"TIT FOR TAT","artiste":"Tate McRae","annee":2025,"humeur":-50,"energie":-10,"instrumentation":50,"tempo":100,"genres":{"pop":80,"edm":10,"hiphop_trap":30,"rnb_soul":50,"rock_metal":10,"country_folk":0}}
     ];
 
-    const STORAGE_KEY = 'musicTreeData_v2';
+    const STORAGE_KEY = 'musicTreeData_v3';
 
     /* =================================================================
        DATA LAYER
@@ -329,7 +346,8 @@
             annee: s.annee,
             humeur: s.humeur,
             energie: s.energie,
-            instrumentation: s.instrumentation
+            instrumentation: s.instrumentation,
+            tempo: s.tempo || 120
         };
         GENRE_KEYS.forEach(k => { flat[k] = (s.genres && s.genres[k]) || 0; });
         flat.purete_style = calculatePurity(s.genres || {});
@@ -386,42 +404,59 @@
        ================================================================= */
     let curX = 'energie', curY = 'instrumentation', curZ = 'humeur', curColor = 'purete_style';
     let curYear = 2025;
+    let scaleMode = { x: 'linear', y: 'linear', z: 'linear', color: 'linear' };
 
-    function getColorScale(key) {
+    function toggleScale(axis) {
+        scaleMode[axis] = scaleMode[axis] === 'linear' ? 'log' : 'linear';
+        const btn = document.getElementById('scale-' + axis);
+        btn.textContent = scaleMode[axis] === 'linear' ? 'LIN' : 'LOG';
+        btn.classList.toggle('active', scaleMode[axis] === 'log');
+        renderPlot(true);
+    }
+
+    function logT(v) {
+        return Math.sign(v) * Math.log10(1 + Math.abs(v));
+    }
+
+    function applyScale(v, mode) {
+        return mode === 'log' ? logT(v) : v;
+    }
+
+    function getColorScale(key, mode) {
         const cfg = attrConfig[key];
+        let rawTicks, colors;
+
         if (cfg.min === -100) {
-            return {
-                cmin: -100, cmax: 100,
-                colorscale: [
-                    [0.0,   '#ff0000'],
-                    [0.375, '#ffff00'],
-                    [0.5,   '#00ff00'],
-                    [0.75,  '#00ffff'],
-                    [1.0,   '#0000ff']
-                ],
-                ticks: [-100,-25,0,50,100],
-                texts: ['-100','-25','0','+50','+100']
-            };
+            rawTicks = [-100, -25, 0, 50, 100];
+            colors = [[0.0,'#ff0000'],[0.375,'#ffff00'],[0.5,'#00ff00'],[0.75,'#00ffff'],[1.0,'#0000ff']];
+        } else if (cfg.min === 0 && cfg.max === 100) {
+            rawTicks = [0, 25, 50, 75, 100];
+            colors = [[0.0,'#050505'],[0.25,'#0a2a2a'],[0.5,'#007777'],[0.75,'#00bbbb'],[1.0,'#00ffff']];
+        } else {
+            const range = cfg.max - cfg.min;
+            rawTicks = [0, 0.25, 0.5, 0.75, 1].map(r => Math.round(cfg.min + r * range));
+            colors = [[0.0,'#ff6a00'],[0.25,'#ff9500'],[0.5,'#ffcc00'],[0.75,'#00ddaa'],[1.0,'#00ffff']];
         }
-        return {
-            cmin: 0, cmax: 100,
-            colorscale: [[0.0,'#050505'],[0.25,'#0a2a2a'],[0.5,'#007777'],[0.75,'#00bbbb'],[1.0,'#00ffff']],
-            ticks: [0,25,50,75,100],
-            texts: ['0','25','50','75','100']
-        };
+
+        const cmin = applyScale(cfg.min, mode);
+        const cmax = applyScale(cfg.max, mode);
+        const ticks = rawTicks.map(v => applyScale(v, mode));
+        const texts = rawTicks.map(String);
+
+        return { cmin, cmax, colorscale: colors, ticks, texts };
     }
 
     function buildTrace() {
         const shown = viewData.filter(d => d.annee <= curYear);
-        const cs = getColorScale(curColor);
+        const cs = getColorScale(curColor, scaleMode.color);
         const xTitle = attrConfig[curX].title;
         const yTitle = attrConfig[curY].title;
         const zTitle = attrConfig[curZ].title;
 
         return {
-            x: shown.map(d => d[curX]),
-            y: shown.map(d => d[curY]),
-            z: shown.map(d => d[curZ]),
+            x: shown.map(d => applyScale(d[curX], scaleMode.x)),
+            y: shown.map(d => applyScale(d[curY], scaleMode.y)),
+            z: shown.map(d => applyScale(d[curZ], scaleMode.z)),
             customdata: shown.map(d => d._idx),
             mode: 'markers',
             type: 'scatter3d',
@@ -434,7 +469,7 @@
             hoverinfo: 'text',
             marker: {
                 size: 14,
-                color: shown.map(d => d[curColor]),
+                color: shown.map(d => applyScale(d[curColor], scaleMode.color)),
                 cmin: cs.cmin, cmax: cs.cmax,
                 colorscale: cs.colorscale,
                 showscale: true,
@@ -458,13 +493,20 @@
                 cam = container._fullLayout.scene._scene.getCamera();
         } catch(e) {}
 
-        const mkAxis = (key) => ({
-            title: { text: attrConfig[key].title, font: {color:'#00ffff', size:12} },
-            range: [attrConfig[key].min - 5, attrConfig[key].max + 5],
-            backgroundcolor: '#050505', gridcolor: '#1a1a1a',
-            zerolinecolor: '#444', zerolinewidth: 2, showbackground: true,
-            tickfont: { color: '#666', size: 10 }
-        });
+        const mkAxis = (key, mode) => {
+            const cfg = attrConfig[key];
+            const lo = applyScale(cfg.min, mode);
+            const hi = applyScale(cfg.max, mode);
+            const pad = (hi - lo) * 0.05 || 5;
+            const suffix = mode === 'log' ? ' [LOG]' : '';
+            return {
+                title: { text: cfg.title + suffix, font: {color:'#00ffff', size:12} },
+                range: [lo - pad, hi + pad],
+                backgroundcolor: '#050505', gridcolor: '#1a1a1a',
+                zerolinecolor: '#444', zerolinewidth: 2, showbackground: true,
+                tickfont: { color: '#666', size: 10 }
+            };
+        };
 
         return {
             margin: {l:0, r:0, b:0, t:0},
@@ -472,9 +514,9 @@
             plot_bgcolor:  'rgba(0,0,0,0)',
             hoverlabel: { bgcolor: '#0a0a0d', bordercolor: '#00ffff', font: {color:'#fff', family:'Courier New'} },
             scene: {
-                xaxis: mkAxis(curX),
-                yaxis: mkAxis(curY),
-                zaxis: mkAxis(curZ),
+                xaxis: mkAxis(curX, scaleMode.x),
+                yaxis: mkAxis(curY, scaleMode.y),
+                zaxis: mkAxis(curZ, scaleMode.z),
                 camera: cam
             }
         };
